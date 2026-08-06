@@ -6,6 +6,7 @@ enum Command {
     Version,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 enum CliError {
     UnknownCommand(String),
 }
@@ -28,10 +29,6 @@ rolla-node {VERSION}
 
 USAGE:
     rolla-node <COMMAND>
-
-COMMANDS:
-    help       Print help
-    version    Print version
 
 OPTIONS:
     -h, --help       Print help
@@ -62,5 +59,37 @@ fn main() {
                 std::process::exit(2);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_args_prints_help() {
+        let args = Vec::<String>::new();
+
+        assert_eq!(parse_args(args), Ok(Command::Help));
+    }
+
+    #[test]
+    fn parser_help_flags() {
+        assert_eq!(parse_args(["--help".to_owned()]), Ok(Command::Help));
+        assert_eq!(parse_args(["-h".to_owned()]), Ok(Command::Help));
+    }
+
+    #[test]
+    fn parser_version_flags() {
+        assert_eq!(parse_args(["--version".to_owned()]), Ok(Command::Version));
+        assert_eq!(parse_args(["-V".to_owned()]), Ok(Command::Version));
+    }
+
+    #[test]
+    fn rejects_unknown_command() {
+        assert_eq!(
+            parse_args(["test".to_owned()]),
+            Err(CliError::UnknownCommand("test".to_owned()))
+        )
     }
 }
