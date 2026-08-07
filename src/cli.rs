@@ -4,11 +4,14 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 enum Command {
     Help,
     Version,
+    Listen,
+    Dial(String),
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum CliError {
     UnknownCommand(String),
+    MissingArgument(&'static str),
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, CliError> {
@@ -18,6 +21,12 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, CliErro
         None => Ok(Command::Help),
         Some("-h" | "--help") => Ok(Command::Help),
         Some("-V" | "--version") => Ok(Command::Version),
+        Some("-l" | "--listen") => Ok(Command::Listen),
+        Some("-d" | "--dial") => {
+            let address = args.next().ok_or(CliError::MissingArgument("address"))?;
+
+            Ok(Command::Dial(address))
+        },
         Some(other) => Err(CliError::UnknownCommand(other.to_owned())),
     }
 }
@@ -41,10 +50,20 @@ fn print_version() {
     println!("rolla-node {}", VERSION);
 }
 
+fn listen() {
+    println!("listening not implemented yet");
+}
+
+fn dial(address: String) {
+    println!("dialing {address} is not implemented yet");
+}
+
 pub fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     match parse_args(args)? {
         Command::Help => print_help(),
         Command::Version => print_version(),
+        Command::Listen => listen(),
+        Command::Dial(address) => dial(address),
     }
 
     Ok(())
@@ -71,6 +90,35 @@ mod tests {
     fn parser_version_flags() {
         assert_eq!(parse_args(["--version".to_owned()]), Ok(Command::Version));
         assert_eq!(parse_args(["-V".to_owned()]), Ok(Command::Version));
+    }
+
+    #[test]
+    fn parser_listen_flags() {
+        assert_eq!(parse_args(["--listen".to_owned()]), Ok(Command::Listen));
+        assert_eq!(parse_args(["-l".to_owned()]), Ok(Command::Listen));
+    }
+
+    #[test]
+    fn parser_dial_flags() {
+        assert_eq!(
+            parse_args(["--dial".to_owned(), "127.0.0.1:9000".to_owned()]),
+            Ok(Command::Dial("127.0.0.1:9000".to_owned()))
+        );
+
+        assert_eq!(
+            parse_args(["-d".to_owned(), "127.0.0.1:8000".to_owned()]),
+            Ok(Command::Dial("127.0.0.1:8000".to_owned()))
+        );
+
+        assert_eq!(
+            parse_args(["--dial".to_owned()]),
+            Err(CliError::MissingArgument("address"))
+        );
+
+        assert_eq!(
+            parse_args(["-d".to_owned()]),
+            Err(CliError::MissingArgument("address"))
+        );
     }
 
     #[test]
