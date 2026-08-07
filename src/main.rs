@@ -8,8 +8,15 @@ fn main() {
                 eprintln!("try: rolla-node --help");
                 std::process::exit(2);
             }
+
             cli::CliError::MissingArgument(address) => {
                 eprintln!("missing argument: {address}");
+                eprintln!("try: rolla-node --help");
+                std::process::exit(2);
+            }
+
+            cli::CliError::UnexpectedArgument(arg) => {
+                eprintln!("unexpected argument: {arg}");
                 eprintln!("try: rolla-node --help");
                 std::process::exit(2);
             }
