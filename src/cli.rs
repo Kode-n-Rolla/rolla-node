@@ -26,7 +26,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, CliErro
             let address = args.next().ok_or(CliError::MissingArgument("address"))?;
 
             Ok(Command::Dial(address))
-        },
+        }
         Some(other) => Err(CliError::UnknownCommand(other.to_owned())),
     }
 }
