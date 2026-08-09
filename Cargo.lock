@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "rolla-node"
 version = "0.1.0"
+dependencies = [
+ "rolla-protocol",
+]
+
+[[package]]
+name = "rolla-protocol"
+version = "0.1.0"

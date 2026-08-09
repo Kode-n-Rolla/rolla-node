@@ -8,7 +8,7 @@ It is designed around private direct communication, short-lived cryptographic id
 
 **Rolla-Node** is not intended to be a simplified clone of popular privacy messanger or a general-purpose messaging platform. It is an evolving independent project focused on building a small, understandable, and defensible communication protocol without a central message server.
 
-> `rolla-node` aims to provide private and pseudonymous communication with minimal data retention. It does not currently provide network-level anonymity.
+> `rolla-node` aims to provide private and pseudonymous communication with minimal data retention. It does not currently provide network-level anonymity or traffic-analysis resistance.
 
 ## Project Status
 
@@ -45,7 +45,7 @@ The *node* is responsible for:
 
 * creating or loading cryptographic identities;
 * protecting local keys with a user passphrase;
-* establishing authenticated encrypted P2P connections;
+* establishing authenticated encrypted peer connections through a transport boundary;
 * encrypting, signing, validating, and synchronizing messages;
 * temporarily storing the user's own message history;
 * enforcing chat expiration;
@@ -58,7 +58,7 @@ The planned user-facing architecture is:
 Browser UI
     ↕ localhost HTTP/WebSocket
 Rust rolla-node node
-    ↕ authenticated encrypted P2P connection
+    ↕ authenticated encrypted peer transport
 Rust rolla-node node
     ↕ localhost HTTP/WebSocket
 Browser UI
@@ -74,7 +74,7 @@ peer authentication
 message validation
 replay protection
 local storage
-P2P networking
+transport-independent peer networking
 synchronization
 expiration
 export
@@ -267,7 +267,7 @@ If both nodes have deleted or lost the required records, the missing portion of 
 
 ### Transport Protection
 
-The P2P transport provides an authenticated encrypted connection between peers.
+The transport layer provides an authenticated encrypted connection between peers.
 
 It is expected to protect against:
 
@@ -275,6 +275,10 @@ It is expected to protect against:
 * unnoticed modification of the transport stream;
 * connection to an unexpected transport identity;
 * plaintext exposure to intermediate network nodes.
+
+The application protocol must not be coupled directly to one concrete transport implementation. Bounded application frames are carried through a transport abstraction so that the initial direct transport can later coexist with web-like transports such as TLS/WebSocket. Later message-protection milestones add end-to-end encryption for message records.
+
+Transport choices are separate from message confidentiality. End-to-end message protection remains required even when the transport is encrypted.
 
 ### Application-Layer Protection
 
@@ -293,7 +297,7 @@ This is required because records:
 Examples of separate key roles include:
 
 ```text
-P2P transport identity
+transport identity
 chat signing identity
 chat encryption secret
 direction-specific message keys
@@ -403,6 +407,12 @@ host and virtual machine
 two devices on one local network
 ```
 
+The first networking milestone establishes a transport abstraction and a direct TCP local/LAN transport for bounded application frames. TCP is selected first for implementation simplicity and learning value. It does not provide confidentiality or protocol-fingerprint resistance by itself.
+
+A later small milestone may add a web-like TLS/WebSocket transport to reduce reliance on a stable custom protocol fingerprint.
+
+This does not make traffic anonymous or indistinguishable from normal browser traffic. A passive observer may still see IP addresses, ports, connection timing, connection duration, packet sizes, traffic volume, and the transport protocol.
+
 Later milestones will support communication between separate networks.
 
 A direct connection may require one participant to have a reachable address. An optional relay may later be used to connect peers behind restrictive `NAT` or `CGNAT`.
@@ -414,7 +424,7 @@ A relay must not possess message encryption keys or plaintext, but it can observ
 * connection duration;
 * traffic volume.
 
-`rolla-node` is private and pseudonymous at the application level, but direct P2P connections and relays do not provide network anonymity.
+`rolla-node` is private and pseudonymous at the application level, but direct peer connections and relays do not provide network anonymity.
 
 ## Initial Command-Line Experience
 
@@ -557,7 +567,7 @@ The first complete protocol release is expected to support:
 * one active two-party chat per node process;
 * per-chat identities;
 * signed limited-lifetime invitations;
-* authenticated encrypted P2P transport;
+* authenticated encrypted peer transport behind a transport abstraction;
 * manual peer fingerprint verification;
 * encrypted and signed message records;
 * independent per-author sequence numbers;
@@ -574,7 +584,7 @@ The first complete protocol release is expected to support:
 * integration and adversarial tests;
 * an interactive terminal interface.
 
-The browser interface, general `NAT` traversal, multi-chat management, and stronger anonymity features will be developed separately after the protocol core is stable.
+The browser interface, general `NAT` traversal, web-like TLS/WebSocket transport, multi-chat management, and stronger anonymity features will be developed separately after the protocol core is stable.
 
 ## Example End-to-End Scenario
 

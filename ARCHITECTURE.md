@@ -32,7 +32,7 @@ The initial architecture supports:
 * exactly two participants per chat;
 * one active chat per node process;
 * a separate cryptographic identity for each chat;
-* authenticated encrypted peer-to-peer communication;
+* authenticated encrypted peer communication through a transport abstraction;
 * application-layer encrypted and signed message records;
 * independent author-owned message logs;
 * offline local message creation;
@@ -86,13 +86,13 @@ The first working versions use the terminal as the user interface.
 │  - invitation handling                       │
 │  - message creation and validation           │
 │  - Braided Message Log                       │
-│  - P2P transport                             │
+│  - transport abstraction                     │
 │  - synchronization                           │
 │  - encrypted storage                         │
 │  - TTL enforcement                           │
 └──────────────────────┬───────────────────────┘
                        │ authenticated encrypted
-                       │ P2P connection
+                       │ peer transport
                        ▼
                  Remote Rolla Node
 ```
@@ -109,7 +109,7 @@ A later release introduces a local browser interface.
 Browser UI
     ↕ loopback-only HTTP/WebSocket API
 Local Rolla Rust Node
-    ↕ authenticated encrypted P2P connection
+    ↕ authenticated encrypted peer transport
 Remote Rolla Rust Node
 ```
 
@@ -338,19 +338,37 @@ Rolla-Node must not implement custom cryptographic primitives.
 
 Exact algorithms and crate selections remain provisional until reviewed before implementation.
 
-## 3.5 Networking Layer
+## 3.5 Networking and Transport Layer
 
 Responsibilities:
 
 * listen for peer connections;
 * dial an expected peer;
-* establish authenticated encrypted transport;
+* establish transport sessions, including authenticated encrypted sessions when supported by the selected transport;
 * expose authenticated peer identity to the runtime;
 * encode and decode bounded protocol frames;
 * send protocol requests and responses;
 * report connection lifecycle events;
 * apply request timeouts;
 * reject unexpected peers.
+
+The application protocol must depend on a transport abstraction rather than a concrete networking library.
+
+Conceptually:
+
+```text
+Application / NodeRuntime
+    ↓
+Peer Session / Protocol
+    ↓
+bounded application frames
+    ↓
+Transport abstraction
+    ├── initial direct TCP local/LAN transport
+    └── future web-like TLS/WebSocket transport
+```
+
+The transport abstraction is responsible for moving bounded byte frames between peers. The protocol layer remains responsible for versioning, validation, message encryption, signatures, synchronization semantics, and application-level peer binding as those milestones are implemented.
 
 The initial networking layer does not require:
 
@@ -363,7 +381,13 @@ The initial networking layer does not require:
 
 **Decision: Fixed**
 
-A vetted *Rust* P2P framework is preferred over implementing encrypted transport directly.
+The initial direct transport is TCP for implementation simplicity and controlled local/LAN testing.
+
+TCP does not provide transport confidentiality or protocol-fingerprint resistance by itself. It is used first to establish the transport boundary, bounded frame handling, connection lifecycle behavior, and error handling before adding stronger transports.
+
+A future web-like TLS/WebSocket transport may be added to reduce reliance on a stable custom protocol fingerprint.
+
+This abstraction does not guarantee anonymity, peer-relationship privacy, traffic padding, cover traffic, censorship resistance, or indistinguishability from normal browser traffic.
 
 **Decision: Provisional**
 
@@ -1604,15 +1628,43 @@ Rolla-Node does not guarantee physical erasure of every storage copy.
 Development proceeds through:
 
 ```text
-1. two processes on one machine;
-2. host and virtual machine;
-3. two devices on one LAN;
-4. direct connection across separate networks;
-5. optional static relay;
-6. later NAT-traversal improvements.
+1. transport abstraction and bounded frame interface;
+2. two processes on one machine;
+3. host and virtual machine;
+4. two devices on one LAN;
+5. future web-like TLS/WebSocket transport;
+6. direct connection across separate networks;
+7. optional static relay;
+8. later NAT-traversal improvements.
 ```
 
-## 16.2 Direct Connection
+## 16.2 Transport Abstraction
+
+The node and protocol layers must not depend directly on a concrete transport such as TCP, QUIC, libp2p, or WebSocket.
+
+The transport boundary carries bounded application frames and reports connection lifecycle events. Transport implementations may differ in handshake mechanics, addressing, and deployment requirements, but they must expose the same protocol-facing behavior.
+
+**Decision: Fixed before Phase 1 implementation**
+
+## 16.3 Initial Direct TCP Transport
+
+The first direct transport uses TCP on localhost and local networks.
+
+TCP is selected because it is simple to implement, easy to test with two local processes, and exposes core Rust networking concerns without requiring a full P2P framework at the start.
+
+The TCP transport must still enforce:
+
+* bounded frame sizes;
+* connection lifecycle reporting;
+* read and write error propagation;
+* no panic on malformed or disconnected input;
+* no dependency from protocol logic on TCP-specific APIs.
+
+TCP does not provide confidentiality, peer-relationship privacy, traffic-analysis resistance, or protocol-fingerprint resistance.
+
+**Decision: Fixed for Phase 1**
+
+## 16.4 Direct Connection
 
 For direct communication, the invitation contains:
 
@@ -1626,7 +1678,17 @@ A direct connection may require:
 * port forwarding;
 * a network that permits inbound connectivity.
 
-## 16.3 Relay Connection
+## 16.5 Web-Like Transport
+
+A future web-like transport may carry the same bounded application frames over TLS/WebSocket.
+
+Its goal is protocol-fingerprint reduction: avoiding a single obvious custom plaintext protocol signature where practical. It does not hide that two network endpoints are communicating, and it does not provide full traffic-analysis resistance.
+
+The exact TLS, certificate, and WebSocket authentication model remains open.
+
+**Decision: Provisional**
+
+## 16.6 Relay Connection
 
 A future static relay may allow two nodes behind restrictive NAT to establish a relayed connection.
 
@@ -1642,7 +1704,7 @@ Relay support is not required for the first local networking milestone.
 
 **Decision: Provisional for the first usable internet release**
 
-## 16.4 Ports
+## 16.7 Ports
 
 The node should request operating-system-assigned ports by default where practical.
 
@@ -1878,11 +1940,11 @@ rolla-node/
 ├── NOT_NOW.md
 ├── AGENTS.md
 └── crates/
-    ├── rolla-node-protocol/
+    ├── rolla-protocol/
     └── rolla-node/
 ```
 
-## 22.1 `rolla-node-protocol`
+## 22.1 `rolla-protocol`
 
 Expected responsibilities:
 
@@ -1983,6 +2045,7 @@ The implementation must preserve the following invariants.
 * per-chat identities;
 * separate transport and message-signing identities;
 * authenticated encrypted transport;
+* transport abstraction between protocol and concrete networking;
 * application-layer encrypted and signed records;
 * Braided Message Log;
 * cross-links plus Lamport clock;
@@ -2003,7 +2066,8 @@ The implementation must preserve the following invariants.
 
 * actor-like `NodeRuntime`;
 * dedicated storage worker;
-* vetted P2P framework;
+* initial direct transport implementation;
+* future web-like TLS/WebSocket transport;
 * per-direction message keys;
 * creator-generated chat master secret;
 * identity-bundle format;
@@ -2015,6 +2079,8 @@ The implementation must preserve the following invariants.
 ## Open
 
 * exact networking library and transport configuration;
+* exact transport trait/API shape;
+* TLS/WebSocket authentication and certificate model;
 * exact signature algorithm;
 * exact AEAD algorithm;
 * exact KDF parameters;
