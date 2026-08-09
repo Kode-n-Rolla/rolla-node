@@ -1,0 +1,7 @@
+[package]
+name = "rolla-node"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+rolla-protocol = { path = "../rolla-protocol" }
