@@ -17,7 +17,6 @@ impl ProtocolVersion {
 
 pub const CURRENT_PROTOCOL_VERSION: ProtocolVersion = ProtocolVersion(1);
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -30,6 +29,9 @@ mod tests {
 
         let second_version = ProtocolVersion(2);
 
-        assert_eq!(second_version.validate(), Err(ProtocolError::UnsupportedProtocolVersion(2)));
+        assert_eq!(
+            second_version.validate(),
+            Err(ProtocolError::UnsupportedProtocolVersion(2))
+        );
     }
 }
