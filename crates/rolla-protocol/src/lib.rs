@@ -5,6 +5,14 @@ use crate::errors::ProtocolError;
 pub const CURRENT_PROTOCOL_VERSION: ProtocolVersion = ProtocolVersion(1);
 pub const MAX_FRAME_PAYLOAD_LEN: usize = 255;
 
+// Length for counting bytes for encoding
+pub const PROTOCOL_VERSION_LEN: usize = 2;
+pub const FRAME_KIND_LEN: usize = 1;
+// len from `payload_len`
+pub const FRAME_PAYLOAD_LEN_LEN: usize = 4;
+
+pub const FRAME_HEADER_LEN: usize = PROTOCOL_VERSION_LEN + FRAME_KIND_LEN + FRAME_PAYLOAD_LEN_LEN;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProtocolVersion(u16);
 
@@ -80,6 +88,20 @@ impl Frame {
     pub fn payload(&self) -> &[u8] {
         &self.payload
     }
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut encoded = Vec::with_capacity(FRAME_HEADER_LEN + self.payload.len());
+
+        encoded.extend_from_slice(&self.version.raw().to_be_bytes());
+        encoded.push(self.kind.as_u8());
+
+        let payload_len = self.payload.len() as u32;
+        encoded.extend_from_slice(&payload_len.to_be_bytes());
+
+        encoded.extend_from_slice(&self.payload);
+
+        encoded
+    }
 }
 
 #[cfg(test)]
@@ -149,5 +171,25 @@ mod tests {
         let frame = Frame::new(FrameKind::TestMessage, payload).unwrap();
 
         assert_eq!(frame.payload(), &[1, 2, 3]);
+    }
+
+    #[test]
+    fn frame_header_len_is_sum_of_fields() {
+        assert_eq!(
+            FRAME_HEADER_LEN,
+            PROTOCOL_VERSION_LEN + FRAME_KIND_LEN + FRAME_PAYLOAD_LEN_LEN
+        );
+    }
+
+    #[test]
+    fn max_payload_len_fits_in_u32() {
+        assert!(u32::try_from(MAX_FRAME_PAYLOAD_LEN).is_ok());
+    }
+
+    #[test]
+    fn encodes_frame_header_and_payload() {
+        let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
+
+        assert_eq!(frame.encode(), vec![0, 1, 1, 0, 0, 0, 2, 104, 105]);
     }
 }
