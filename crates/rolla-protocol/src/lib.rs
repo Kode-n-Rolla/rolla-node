@@ -1,6 +1,6 @@
 mod errors;
 
-use crate::errors::ProtocolError;
+pub use crate::errors::ProtocolError;
 
 pub const CURRENT_PROTOCOL_VERSION: ProtocolVersion = ProtocolVersion(1);
 pub const MAX_FRAME_PAYLOAD_LEN: usize = 255;
