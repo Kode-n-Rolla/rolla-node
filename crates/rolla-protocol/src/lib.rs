@@ -4,11 +4,8 @@ pub use crate::errors::ProtocolError;
 
 pub const CURRENT_PROTOCOL_VERSION: ProtocolVersion = ProtocolVersion(1);
 pub const MAX_FRAME_PAYLOAD_LEN: usize = 255;
-
-// Length for counting bytes for encoding
 pub const PROTOCOL_VERSION_LEN: usize = 2;
 pub const FRAME_KIND_LEN: usize = 1;
-// len from `payload_len`
 pub const FRAME_PAYLOAD_LEN_LEN: usize = 4;
 
 pub const FRAME_HEADER_LEN: usize = PROTOCOL_VERSION_LEN + FRAME_KIND_LEN + FRAME_PAYLOAD_LEN_LEN;
@@ -147,9 +144,6 @@ mod tests {
 
     use super::*;
 
-    ///////////////////
-    //    Helpers    //
-    ///////////////////
     fn encoded_test_frame() -> Vec<u8> {
         Frame::new(TestMessage, vec![104, 105]).unwrap().encode()
     }
@@ -158,9 +152,6 @@ mod tests {
         PROTOCOL_VERSION_LEN + FRAME_KIND_LEN
     }
 
-    ///////////////////
-    //     Tests     //
-    ///////////////////
     #[test]
     fn validate_protocol_version() {
         let first_version = ProtocolVersion::new(1);
