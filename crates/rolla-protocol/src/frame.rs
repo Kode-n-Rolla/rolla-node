@@ -1,6 +1,6 @@
 use crate::{
+    errors::ProtocolError,
     version::{CURRENT_PROTOCOL_VERSION, ProtocolVersion},
-    errors::ProtocolError
 };
 
 pub const MAX_FRAME_PAYLOAD_LEN: usize = 255;
