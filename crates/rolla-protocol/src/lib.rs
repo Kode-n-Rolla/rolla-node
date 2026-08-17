@@ -143,8 +143,24 @@ impl Frame {
 
 #[cfg(test)]
 mod tests {
+    use crate::FrameKind::TestMessage;
+
     use super::*;
 
+    ///////////////////
+    //    Helpers    //
+    ///////////////////
+    fn encoded_test_frame() -> Vec<u8> {
+        Frame::new(TestMessage, vec![104, 105]).unwrap().encode()
+    }
+
+    fn payload_len_offset() -> usize {
+        PROTOCOL_VERSION_LEN + FRAME_KIND_LEN
+    }
+
+    ///////////////////
+    //     Tests     //
+    ///////////////////
     #[test]
     fn validate_protocol_version() {
         let first_version = ProtocolVersion::new(1);
@@ -237,5 +253,80 @@ mod tests {
         let decode = Frame::decode(&encode).unwrap();
 
         assert_eq!(original, decode);
+    }
+
+    #[test]
+    fn reject_truncated_frame_header() {
+        let bytes: Vec<u8> = vec![0; FRAME_HEADER_LEN - 1];
+
+        assert_eq!(
+            Frame::decode(&bytes),
+            Err(ProtocolError::TruncatedFrameHeader {
+                len: FRAME_HEADER_LEN - 1,
+                min: FRAME_HEADER_LEN,
+            })
+        )
+    }
+
+    #[test]
+    fn reject_unsupported_protocol_version() {
+        let mut frame_encoded = encoded_test_frame();
+
+        frame_encoded[0..PROTOCOL_VERSION_LEN].copy_from_slice(&2u16.to_be_bytes());
+
+        assert_eq!(
+            Frame::decode(&frame_encoded),
+            Err(ProtocolError::UnsupportedProtocolVersion(2))
+        );
+    }
+
+    #[test]
+    fn reject_unknown_frame_kind() {
+        let mut frame_encoded = encoded_test_frame();
+        let invalid_kind = 255;
+
+        frame_encoded[PROTOCOL_VERSION_LEN] = invalid_kind;
+
+        assert_eq!(
+            Frame::decode(&frame_encoded),
+            Err(ProtocolError::UnknownFrameKind(invalid_kind))
+        );
+    }
+
+    #[test]
+    fn reject_oversized_decoded_payload_len() {
+        let mut frame_encoded = encoded_test_frame();
+        let oversized_len = (MAX_FRAME_PAYLOAD_LEN + 1) as u32;
+        let offset = payload_len_offset();
+
+        frame_encoded[offset..offset + FRAME_PAYLOAD_LEN_LEN]
+            .copy_from_slice(&oversized_len.to_be_bytes());
+
+        assert_eq!(
+            Frame::decode(&frame_encoded),
+            Err(ProtocolError::OversizedFramePayload {
+                len: MAX_FRAME_PAYLOAD_LEN + 1,
+                max: MAX_FRAME_PAYLOAD_LEN
+            })
+        );
+    }
+
+    #[test]
+    fn reject_truncated_frame_payload() {
+        let mut frame_encoded = encoded_test_frame();
+        let declared_payload_len = 5u32;
+        let actual_payload_len = 2usize;
+        let offset = payload_len_offset();
+
+        frame_encoded[offset..offset + FRAME_PAYLOAD_LEN_LEN]
+            .copy_from_slice(&declared_payload_len.to_be_bytes());
+
+        assert_eq!(
+            Frame::decode(&frame_encoded),
+            Err(ProtocolError::TruncatedFramePayload {
+                expected: FRAME_HEADER_LEN + declared_payload_len as usize,
+                actual: FRAME_HEADER_LEN + actual_payload_len
+            })
+        );
     }
 }
