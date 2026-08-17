@@ -1,4 +1,7 @@
-pub use crate::{CURRENT_PROTOCOL_VERSION, ProtocolVersion, errors::ProtocolError};
+use crate::{
+    version::{CURRENT_PROTOCOL_VERSION, ProtocolVersion},
+    errors::ProtocolError
+};
 
 pub const MAX_FRAME_PAYLOAD_LEN: usize = 255;
 pub const FRAME_KIND_LEN: usize = 1;
@@ -126,29 +129,6 @@ mod tests {
 
     fn payload_len_offset() -> usize {
         PROTOCOL_VERSION_LEN + FRAME_KIND_LEN
-    }
-
-    #[test]
-    fn validate_protocol_version() {
-        let first_version = ProtocolVersion::new(1);
-
-        assert_eq!(first_version.validate(), Ok(()));
-
-        let second_version = ProtocolVersion::new(2);
-
-        assert_eq!(
-            second_version.validate(),
-            Err(ProtocolError::UnsupportedProtocolVersion(2))
-        );
-    }
-
-    #[test]
-    fn returns_raw_version_value() {
-        let third = ProtocolVersion::new(3);
-        let fourth = ProtocolVersion::new(4);
-
-        assert_eq!(third.raw(), 3);
-        assert_eq!(fourth.raw(), 4);
     }
 
     #[test]
