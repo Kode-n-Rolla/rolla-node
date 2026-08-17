@@ -102,6 +102,43 @@ impl Frame {
 
         encoded
     }
+
+    pub fn decode(bytes: &[u8]) -> Result<Frame, ProtocolError> {
+        if bytes.len() < FRAME_HEADER_LEN {
+            return Err(ProtocolError::TruncatedFrameHeader {
+                len: bytes.len(),
+                min: FRAME_HEADER_LEN,
+            });
+        }
+
+        let raw_version = u16::from_be_bytes([bytes[0], bytes[1]]);
+        let version = ProtocolVersion::new(raw_version);
+        version.validate()?;
+
+        let kind = FrameKind::from_u8(bytes[2])?;
+
+        let payload_len = u32::from_be_bytes([bytes[3], bytes[4], bytes[5], bytes[6]]) as usize;
+
+        if payload_len > MAX_FRAME_PAYLOAD_LEN {
+            return Err(ProtocolError::OversizedFramePayload {
+                len: payload_len,
+                max: MAX_FRAME_PAYLOAD_LEN,
+            });
+        }
+
+        let expected_len = FRAME_HEADER_LEN + payload_len;
+
+        if bytes.len() < expected_len {
+            return Err(ProtocolError::TruncatedFramePayload {
+                expected: expected_len,
+                actual: bytes.len(),
+            });
+        }
+
+        let payload: Vec<u8> = bytes[FRAME_HEADER_LEN..expected_len].to_vec();
+
+        Frame::new(kind, payload)
+    }
 }
 
 #[cfg(test)]
@@ -191,5 +228,14 @@ mod tests {
         let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
 
         assert_eq!(frame.encode(), vec![0, 1, 1, 0, 0, 0, 2, 104, 105]);
+    }
+
+    #[test]
+    fn round_trip() {
+        let original = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
+        let encode = original.encode();
+        let decode = Frame::decode(&encode).unwrap();
+
+        assert_eq!(original, decode);
     }
 }
