@@ -1,4 +1,5 @@
 mod cli;
+mod tcp;
 
 fn main() {
     if let Err(error) = cli::run(std::env::args().skip(1)) {
