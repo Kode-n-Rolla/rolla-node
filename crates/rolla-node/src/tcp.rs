@@ -1,3 +1,5 @@
+
+
 #[derive(Debug)]
 enum TcpTransportError {
     Io(std::io::Error),                      // tcp/socket error
@@ -18,16 +20,21 @@ impl From<rolla_protocol::ProtocolError> for TcpTransportError {
 
 type TcpResult<T> = Result<T, TcpTransportError>;
 
-fn decode(bytes: &[u8]) -> TcpResult<rolla_protocol::Frame> {
+fn decode_frame(bytes: &[u8]) -> TcpResult<rolla_protocol::Frame> {
     let frame = rolla_protocol::Frame::decode(bytes)?;
 
     Ok(frame)
 }
 
 #[cfg(test)]
-mod test {
+mod tests {
+    use std::io::ErrorKind::ConnectionRefused;
     use super::*;
-    use rolla_protocol::ProtocolError;
+    use rolla_protocol::{Frame, FrameKind, ProtocolError};
+
+    fn encoded_test_frame() -> Vec<u8> {
+        Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap().encode()
+    }
 
     #[test]
     fn converts_protocol_error() {
@@ -39,6 +46,34 @@ mod test {
                 assert_eq!(inner, ProtocolError::UnknownFrameKind(137))
             }
             other => panic!("expected protocol error, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn converts_io_error() {
+        let io_error = std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "connection refused");
+        let tcp_error = TcpTransportError::from(io_error);
+
+        match tcp_error {
+            TcpTransportError::Io(inner) => {
+                assert_eq!(inner.kind(), ConnectionRefused);
+            },
+            other => panic!("expected io error, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn decode_frame_converts_protocol_error() {
+        let mut encoded_frame = encoded_test_frame();
+        encoded_frame[rolla_protocol::PROTOCOL_VERSION_LEN] = 255;
+
+        let result = decode_frame(&encoded_frame);
+
+        match result {
+            Err(TcpTransportError::Protocol(inner)) => {
+                assert_eq!(inner, ProtocolError::UnknownFrameKind(255));
+            },
+            other => panic!("expected UnknownFrameKind error, got {:?}", other),
         }
     }
 }
