@@ -189,7 +189,6 @@ The detailed project documents are:
 * [`THREAT_MODEL.md`](THREAT_MODEL.md) - assets, adversaries, trust boundaries, assumptions, mitigations, and residual risks;
 * [`ROADMAP.md`](ROADMAP.md) - implementation phases, acceptance criteria, and milestone scope;
 * [`NOT_NOW.md`](NOT_NOW.md) - intentionally deferred features;
-* [`AGENTS.md`](AGENTS.md) - coding-agent rules for working in this repository.
 
 ## Development Principles
 

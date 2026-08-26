@@ -16,7 +16,7 @@ impl From<rolla_protocol::ProtocolError> for TcpTransportError {
     }
 }
 
-type TcpResult<T> = Result<T, TcpTransportError>;
+pub(crate) type TcpResult<T> = Result<T, TcpTransportError>;
 
 pub(crate) fn bind_listener(address: std::net::SocketAddr) -> TcpResult<std::net::TcpListener> {
     let listener = std::net::TcpListener::bind(address)?;
