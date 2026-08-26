@@ -326,5 +326,4 @@ This threat model must be reviewed when adding:
 * [`README.md`](README.md) - project overview and current capabilities;
 * [`ARCHITECTURE.md`](ARCHITECTURE.md) - component boundaries and architectural decisions;
 * [`BRAIDED_LOG.md`](BRAIDED_LOG.md) - message-log semantics and invariants;
-* [`ROADMAP.md`](ROADMAP.md) - implementation order and acceptance criteria;
-* [`NOT_NOW.md`](NOT_NOW.md) - intentionally deferred features.
+* [`ROADMAP.md`](ROADMAP.md) - implementation order, acceptance criteria, and deferred features.

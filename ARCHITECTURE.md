@@ -10,8 +10,7 @@ Detailed protocol and security documents:
 
 * [`BRAIDED_LOG.md`](BRAIDED_LOG.md) - message-log semantics and invariants;
 * [`THREAT_MODEL.md`](THREAT_MODEL.md) - adversaries, assumptions, mitigations, and residual risks;
-* [`ROADMAP.md`](ROADMAP.md) - implementation order and acceptance criteria;
-* [`NOT_NOW.md`](NOT_NOW.md) - intentionally deferred features.
+* [`ROADMAP.md`](ROADMAP.md) - implementation order, acceptance criteria, and deferred features.
 
 ## Decision Labels
 
@@ -719,7 +718,6 @@ rolla-node/
 ├── BRAIDED_LOG.md
 ├── THREAT_MODEL.md
 ├── ROADMAP.md
-├── NOT_NOW.md
 └── crates/
     ├── rolla-protocol/
     └── rolla-node/

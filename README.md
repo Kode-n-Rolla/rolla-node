@@ -51,8 +51,6 @@ Alice rolla-node <-> Bob rolla-node
 
 The initial implementation is terminal-first and manages one active chat per process. Browser UI, multi-chat support, group chats, attachments, relays, Tor, universal NAT traversal, key ratcheting, and OS keychain integration are intentionally deferred.
 
-See [`NOT_NOW.md`](NOT_NOW.md) for the deferred scope.
-
 ## Security Position
 
 The project aims to provide:
@@ -187,8 +185,7 @@ The detailed project documents are:
 * [`ARCHITECTURE.md`](ARCHITECTURE.md) - system boundaries, components, state ownership, key hierarchy, lifecycle, and decision register;
 * [`BRAIDED_LOG.md`](BRAIDED_LOG.md) - message-log model, causal links, validation rules, synchronization, and invariants;
 * [`THREAT_MODEL.md`](THREAT_MODEL.md) - assets, adversaries, trust boundaries, assumptions, mitigations, and residual risks;
-* [`ROADMAP.md`](ROADMAP.md) - implementation phases, acceptance criteria, and milestone scope;
-* [`NOT_NOW.md`](NOT_NOW.md) - intentionally deferred features;
+* [`ROADMAP.md`](ROADMAP.md) - implementation phases, acceptance criteria, milestone scope, and deferred features.
 
 ## Development Principles
 

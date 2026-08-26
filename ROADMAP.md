@@ -642,7 +642,7 @@ Stabilize the terminal protocol release.
 * one complete two-node scenario passes on two separate devices;
 * Windows, Linux, and macOS builds succeed;
 * known limitations are documented;
-* no feature from `NOT_NOW.md` was added implicitly.
+* no deferred feature was added implicitly.
 
 ## `v0.1.0` Scope
 
@@ -764,8 +764,6 @@ The following are not part of the active roadmap:
 * traffic padding;
 * key ratcheting;
 * post-compromise security.
-
-See [`NOT_NOW.md`](NOT_NOW.md).
 
 ---
 
