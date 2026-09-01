@@ -1,3 +1,5 @@
+use std::io::Write;
+
 use crate::transport::TransportResult;
 
 pub(crate) fn bind_listener(
@@ -12,6 +14,24 @@ fn decode_frame(bytes: &[u8]) -> TransportResult<rolla_protocol::Frame> {
     let frame = rolla_protocol::Frame::decode(bytes)?;
 
     Ok(frame)
+}
+
+pub(crate) fn write_frame(
+    stream: &mut std::net::TcpStream,
+    frame: &rolla_protocol::Frame,
+) -> TransportResult<()> {
+    write_frame_to(stream, frame)
+}
+
+fn write_frame_to<W: Write>(
+    writer: &mut W,
+    frame: &rolla_protocol::Frame,
+) -> TransportResult<()> {
+    let encoded_frame = frame.encode();
+
+    writer.write_all(&encoded_frame)?;
+
+    Ok(())
 }
 
 #[cfg(test)]
@@ -77,5 +97,15 @@ mod tests {
         let local_addr = listener.local_addr().unwrap();
 
         assert_ne!(local_addr.port(), 0);
+    }
+
+    #[test]
+    fn write_frame_to_writer() {
+        let mut output = Vec::new();
+        let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
+
+        write_frame_to(&mut output, &frame).unwrap();
+
+        assert_eq!(output, frame.encode());
     }
 }
