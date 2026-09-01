@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::io::{Read, Write};
 
 use crate::transport::TransportResult;
 
@@ -23,15 +23,49 @@ pub(crate) fn write_frame(
     write_frame_to(stream, frame)
 }
 
-fn write_frame_to<W: Write>(
-    writer: &mut W,
-    frame: &rolla_protocol::Frame,
-) -> TransportResult<()> {
+fn write_frame_to<W: Write>(writer: &mut W, frame: &rolla_protocol::Frame) -> TransportResult<()> {
     let encoded_frame = frame.encode();
 
     writer.write_all(&encoded_frame)?;
 
     Ok(())
+}
+
+fn payload_len_from_header(header: &[u8; rolla_protocol::FRAME_HEADER_LEN]) -> usize {
+    u32::from_be_bytes([header[3], header[4], header[5], header[6]]) as usize
+}
+
+fn validate_payload_len(payload_len: usize) -> TransportResult<()> {
+    if payload_len > rolla_protocol::MAX_FRAME_PAYLOAD_LEN {
+        return Err(rolla_protocol::ProtocolError::OversizedFramePayload {
+            len: payload_len,
+            max: rolla_protocol::MAX_FRAME_PAYLOAD_LEN,
+        }
+        .into());
+    }
+
+    Ok(())
+}
+
+fn read_frame_header_from<R: Read>(
+    reader: &mut R,
+) -> TransportResult<[u8; rolla_protocol::FRAME_HEADER_LEN]> {
+    let mut header = [0u8; rolla_protocol::FRAME_HEADER_LEN];
+
+    reader.read_exact(&mut header)?;
+
+    Ok(header)
+}
+
+fn read_payload_from<R: Read>(
+    reader: &mut R,
+    payload_len: usize,
+) -> TransportResult<Vec<u8>> {
+    let mut payload = vec![0u8; payload_len];
+
+    reader.read_exact(&mut payload)?;
+
+    Ok(payload)
 }
 
 #[cfg(test)]
@@ -108,4 +142,53 @@ mod tests {
 
         assert_eq!(output, frame.encode());
     }
+
+    #[test]
+    fn payload_len_from_header_extracts_length() {
+        let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
+        let encoded_frame = frame.encode();
+
+        let header = &encoded_frame[..rolla_protocol::FRAME_HEADER_LEN];
+        let header = header.try_into().unwrap();
+
+        let result = payload_len_from_header(header);
+
+        assert_eq!(result, 2);
+    }
+
+    #[test]
+    fn read_frame_header_from_reads_header() {
+        let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
+        let encoded_frame = frame.encode();
+
+        let expected_header = &encoded_frame.clone()[..rolla_protocol::FRAME_HEADER_LEN];
+        let mut reader = std::io::Cursor::new(encoded_frame);
+
+        let result = read_frame_header_from(&mut reader).unwrap();
+
+        assert_eq!(result, expected_header);
+    }
+
+    #[test]
+    fn validate_payload_len_rejects_oversized_length() {
+        let payload_len = rolla_protocol::MAX_FRAME_PAYLOAD_LEN + 1;
+        let result = validate_payload_len(payload_len);
+
+        match result {
+            Err(TransportError::Protocol(ProtocolError::OversizedFramePayload { len, max })) => {
+                assert_eq!(len, payload_len);
+                assert_eq!(max, rolla_protocol::MAX_FRAME_PAYLOAD_LEN);
+            }
+            other => panic!("expected Oversized payload error, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn read_payload() {
+        let mut reader = std::io::Cursor::new(vec![104, 105]);
+        let payload = read_payload_from(&mut reader, 2).unwrap();
+
+        assert_eq!(payload, vec![104, 105]);
+    }
+
 }
