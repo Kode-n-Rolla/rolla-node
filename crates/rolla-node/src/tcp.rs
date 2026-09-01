@@ -229,7 +229,7 @@ mod tests {
     }
 
     #[test]
-    fn helper_read_frame() {
+    fn read_frame_from_reads_complete_frame() {
         let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
         let encoded_frame = frame.encode();
 
@@ -238,5 +238,19 @@ mod tests {
         let result = read_frame_from(&mut reader).unwrap();
 
         assert_eq!(result, frame);
+    }
+
+    #[test]
+    fn read_frame_from_rejects_truncated_header() {
+        let mut reader = std::io::Cursor::new(vec![0]);
+
+        let result = read_frame_from(&mut reader);
+
+        match result {
+            Err(TransportError::Io(error)) => {
+                assert_eq!(error.kind(), std::io::ErrorKind::UnexpectedEof);
+            }
+            other => panic!("expected unexpected eof, got {:?}", other),
+        }
     }
 }
