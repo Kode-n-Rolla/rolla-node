@@ -10,17 +10,23 @@ pub(crate) fn bind_listener(
     Ok(listener)
 }
 
-fn decode_frame(bytes: &[u8]) -> TransportResult<rolla_protocol::Frame> {
-    let frame = rolla_protocol::Frame::decode(bytes)?;
-
-    Ok(frame)
-}
-
 pub(crate) fn write_frame(
     stream: &mut std::net::TcpStream,
     frame: &rolla_protocol::Frame,
 ) -> TransportResult<()> {
     write_frame_to(stream, frame)
+}
+
+pub(crate) fn read_frame(
+    stream: &mut std::net::TcpStream,
+) -> TransportResult<rolla_protocol::Frame> {
+    read_frame_from(stream)
+}
+
+fn decode_frame(bytes: &[u8]) -> TransportResult<rolla_protocol::Frame> {
+    let frame = rolla_protocol::Frame::decode(bytes)?;
+
+    Ok(frame)
 }
 
 fn write_frame_to<W: Write>(writer: &mut W, frame: &rolla_protocol::Frame) -> TransportResult<()> {
@@ -57,15 +63,36 @@ fn read_frame_header_from<R: Read>(
     Ok(header)
 }
 
-fn read_payload_from<R: Read>(
-    reader: &mut R,
-    payload_len: usize,
-) -> TransportResult<Vec<u8>> {
+fn read_payload_from<R: Read>(reader: &mut R, payload_len: usize) -> TransportResult<Vec<u8>> {
     let mut payload = vec![0u8; payload_len];
 
     reader.read_exact(&mut payload)?;
 
     Ok(payload)
+}
+
+fn combine_header_and_payload(
+    header: [u8; rolla_protocol::FRAME_HEADER_LEN],
+    payload: Vec<u8>,
+) -> Vec<u8> {
+    let mut frame_bytes = Vec::with_capacity(header.len() + payload.len());
+
+    frame_bytes.extend_from_slice(&header);
+    frame_bytes.extend_from_slice(&payload);
+
+    frame_bytes
+}
+
+fn read_frame_from<R: Read>(reader: &mut R) -> TransportResult<rolla_protocol::Frame> {
+    let header = read_frame_header_from(reader)?;
+    let payload_len = payload_len_from_header(&header);
+
+    validate_payload_len(payload_len)?;
+
+    let payload = read_payload_from(reader, payload_len)?;
+    let frame_bytes = combine_header_and_payload(header, payload);
+
+    decode_frame(&frame_bytes)
 }
 
 #[cfg(test)]
@@ -191,4 +218,25 @@ mod tests {
         assert_eq!(payload, vec![104, 105]);
     }
 
+    #[test]
+    fn combine_header_and_payload_creates_frame_bytes() {
+        let header = [0, 1, 1, 0, 0, 0, 2];
+        let payload = vec![104, 105];
+
+        let result = combine_header_and_payload(header, payload);
+
+        assert_eq!(result, vec![0, 1, 1, 0, 0, 0, 2, 104, 105]);
+    }
+
+    #[test]
+    fn helper_read_frame() {
+        let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
+        let encoded_frame = frame.encode();
+
+        let mut reader = std::io::Cursor::new(encoded_frame);
+
+        let result = read_frame_from(&mut reader).unwrap();
+
+        assert_eq!(result, frame);
+    }
 }
