@@ -1,6 +1,8 @@
-use crate::transport::{TransportResult, TransportError};
+use crate::transport::TransportResult;
 
-pub(crate) fn bind_listener(address: std::net::SocketAddr) -> TransportResult<std::net::TcpListener> {
+pub(crate) fn bind_listener(
+    address: std::net::SocketAddr,
+) -> TransportResult<std::net::TcpListener> {
     let listener = std::net::TcpListener::bind(address)?;
 
     Ok(listener)
@@ -15,6 +17,7 @@ fn decode_frame(bytes: &[u8]) -> TransportResult<rolla_protocol::Frame> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::transport::TransportError;
     use rolla_protocol::{Frame, FrameKind, ProtocolError};
     use std::io::ErrorKind::ConnectionRefused;
 
