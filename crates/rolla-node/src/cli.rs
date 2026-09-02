@@ -72,11 +72,78 @@ fn print_version() {
 }
 
 fn listen() {
-    println!("listening not implemented yet");
+    let address = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+
+    match crate::tcp::bind_listener(address) {
+        Ok(listener) => match listener.local_addr() {
+            Ok(local_addr) => {
+                println!("listening on {local_addr}");
+
+                match listener.accept() {
+                    Ok((mut stream, peer_addr)) => {
+                        println!("accepted connection from {peer_addr}");
+
+                        match crate::tcp::read_frame(&mut stream) {
+                            Ok(frame) => {
+                                //println!("received frame: {frame:?}");
+                                match std::str::from_utf8(frame.payload()) {
+                                    Ok(text) => {
+                                        println!("received message: {text}");
+                                    }
+                                    Err(_) => {
+                                        println!("received non-UFT-8 payload");
+                                    }
+                                }
+                            }
+                            Err(error) => {
+                                eprintln!("failed to read frame: {error:?}");
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!("failed to accept connection: {error}");
+                    }
+                }
+            }
+            Err(error) => {
+                eprintln!("failed to get local address: {error}");
+            }
+        },
+        Err(error) => {
+            eprintln!("failed to listen: {:?}", error);
+        }
+    }
 }
 
 fn dial(address: String) {
-    println!("dialing {address} is not implemented yet");
+    match std::net::TcpStream::connect(&address) {
+        Ok(mut stream) => {
+            println!("connected to {address}");
+
+            let frame = match rolla_protocol::Frame::new(
+                rolla_protocol::FrameKind::TestMessage,
+                b"hello world".to_vec(),
+            ) {
+                Ok(frame) => frame,
+                Err(error) => {
+                    eprintln!("failed to create frame: {error:?}");
+                    return;
+                }
+            };
+
+            match crate::tcp::write_frame(&mut stream, &frame) {
+                Ok(()) => {
+                    println!("sent test frame to {address}");
+                }
+                Err(error) => {
+                    eprintln!("failed to send test frame to {address}: {error:?}");
+                }
+            }
+        }
+        Err(error) => {
+            eprintln!("failed ot connect ot {address}: {error}");
+        }
+    }
 }
 
 pub fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
