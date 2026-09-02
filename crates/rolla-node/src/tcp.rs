@@ -188,7 +188,10 @@ mod tests {
         let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
         let encoded_frame = frame.encode();
 
-        let expected_header = &encoded_frame.clone()[..rolla_protocol::FRAME_HEADER_LEN];
+        let expected_header: [u8; rolla_protocol::FRAME_HEADER_LEN] = encoded_frame
+            [..rolla_protocol::FRAME_HEADER_LEN]
+            .try_into()
+            .unwrap();
         let mut reader = std::io::Cursor::new(encoded_frame);
 
         let result = read_frame_header_from(&mut reader).unwrap();
