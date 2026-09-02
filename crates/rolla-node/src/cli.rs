@@ -1,4 +1,5 @@
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+const DEFAULT_LISTEN_PORT: u16 = 0;
 
 #[derive(Debug, PartialEq, Eq)]
 enum Command {
@@ -73,7 +74,7 @@ fn print_version() {
 }
 
 fn listen() {
-    let address = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+    let address = std::net::SocketAddr::from(([127, 0, 0, 1], DEFAULT_LISTEN_PORT));
 
     match crate::tcp::bind_listener(address) {
         Ok(listener) => match listener.local_addr() {
