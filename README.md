@@ -17,7 +17,8 @@ Current implementation work is focused on **Phase 1: Transport Abstraction and T
 
 * a Cargo workspace;
 * a `rolla-protocol` crate with protocol versioning and bounded frame encoding/decoding;
-* a `rolla-node` binary crate with an initial CLI skeleton;
+* a `rolla-node` binary crate with CLI commands for help, version, local TCP listen, and local TCP dial;
+* a minimal TCP path that sends one bounded test frame from `dial` to `listen`;
 * architecture, roadmap, threat-model, and deferred-scope documentation.
 
 The current binary is not yet a usable messenger. Most security-sensitive capabilities described below are planned milestones, not completed features.
@@ -128,8 +129,8 @@ Phase 1 - Transport Abstraction and Two Local Nodes
 Near-term work:
 
 * keep protocol frame handling independent from concrete transport code;
-* implement a direct TCP local/LAN transport;
-* exchange bounded protocol frames between two local processes;
+* harden the direct TCP local/LAN transport;
+* turn one-frame exchange into a bounded transport session;
 * reject malformed, oversized, unsupported, and unexpected protocol input without panics.
 
 Future milestones add invitations, per-chat identities, encrypted signed messages, the Braided Message Log, offline writing, storage, restart synchronization, expiration, and terminal usability.
@@ -146,16 +147,18 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Run the current CLI skeleton:
+Run the current CLI:
 
 ```bash
 cargo run -p rolla-node -- --help
 cargo run -p rolla-node -- --version
 cargo run -p rolla-node -- listen
-cargo run -p rolla-node -- dial 127.0.0.1:9000
+cargo run -p rolla-node -- dial 127.0.0.1:9000 "hello"
 ```
 
-The `listen` and `dial` commands are currently development placeholders.
+The `listen` command binds to `127.0.0.1` on an operating-system-assigned port, accepts one connection, reads one bounded frame, prints the payload when it is valid UTF-8, and exits.
+
+The `dial` command connects to a known address, sends one bounded test frame containing the provided message, and exits.
 
 ## Repository Layout
 
