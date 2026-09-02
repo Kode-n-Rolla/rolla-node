@@ -100,7 +100,7 @@ mod tests {
     use super::*;
     use crate::transport::TransportError;
     use rolla_protocol::{Frame, FrameKind, ProtocolError};
-    use std::{io::ErrorKind::ConnectionRefused};
+    use std::io::ErrorKind::ConnectionRefused;
 
     fn encoded_test_frame() -> Vec<u8> {
         Frame::new(FrameKind::TestMessage, vec![104, 105])
@@ -111,9 +111,9 @@ mod tests {
     #[test]
     fn converts_protocol_error() {
         let protocol_error = ProtocolError::UnknownFrameKind(137);
-        let tcp_error = TransportError::from(protocol_error);
+        let transport_error = TransportError::from(protocol_error);
 
-        match tcp_error {
+        match transport_error {
             TransportError::Protocol(inner) => {
                 assert_eq!(inner, ProtocolError::UnknownFrameKind(137))
             }
@@ -125,9 +125,9 @@ mod tests {
     fn converts_io_error() {
         let io_error =
             std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "connection refused");
-        let tcp_error = TransportError::from(io_error);
+        let transport_error = TransportError::from(io_error);
 
-        match tcp_error {
+        match transport_error {
             TransportError::Io(inner) => {
                 assert_eq!(inner.kind(), ConnectionRefused);
             }
@@ -211,7 +211,7 @@ mod tests {
     }
 
     #[test]
-    fn read_payload() {
+    fn read_payload_from_reads_exact_payload() {
         let mut reader = std::io::Cursor::new(vec![104, 105]);
         let payload = read_payload_from(&mut reader, 2).unwrap();
 
@@ -288,5 +288,18 @@ mod tests {
             }
             other => panic!("expected oversized payload error, got {:?}", other),
         }
+    }
+
+    #[test]
+    fn write_then_read_frame_round_trips_in_memory() {
+        let frame = Frame::new(FrameKind::TestMessage, vec![104, 105]).unwrap();
+
+        let mut bytes = Vec::new();
+        write_frame_to(&mut bytes, &frame).unwrap();
+
+        let mut reader = std::io::Cursor::new(bytes);
+        let decoded = read_frame_from(&mut reader).unwrap();
+
+        assert_eq!(decoded, frame);
     }
 }
