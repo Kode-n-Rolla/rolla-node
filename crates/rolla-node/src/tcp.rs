@@ -2,6 +2,7 @@ use std::io::{Read, Write};
 
 use crate::transport::TransportResult;
 
+/// Binds a TCP listener to the specified address.
 pub(crate) fn bind_listener(
     address: std::net::SocketAddr,
 ) -> TransportResult<std::net::TcpListener> {
@@ -10,6 +11,7 @@ pub(crate) fn bind_listener(
     Ok(listener)
 }
 
+/// Writes one encoded protocol frame to a TCP stream.
 pub(crate) fn write_frame(
     stream: &mut std::net::TcpStream,
     frame: &rolla_protocol::Frame,
@@ -17,6 +19,7 @@ pub(crate) fn write_frame(
     write_frame_to(stream, frame)
 }
 
+/// Reads one bounded protocol frame from a TCP stream.
 pub(crate) fn read_frame(
     stream: &mut std::net::TcpStream,
 ) -> TransportResult<rolla_protocol::Frame> {
