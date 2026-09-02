@@ -5,7 +5,7 @@ enum Command {
     Help,
     Version,
     Listen,
-    Dial(String),
+    Dial { address: String, message: String },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -36,10 +36,11 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, CliErro
         },
         Some("dial") => {
             let address = args.next().ok_or(CliError::MissingArgument("address"))?;
+            let message = args.next().ok_or(CliError::MissingArgument("message"))?;
 
             match args.next() {
                 Some(extra) => Err(CliError::UnexpectedArgument(extra)),
-                None => Ok(Command::Dial(address)),
+                None => Ok(Command::Dial { address, message }),
             }
         }
         Some(other) => Err(CliError::UnknownCommand(other.to_owned())),
@@ -54,11 +55,11 @@ rolla-node {VERSION}
 USAGE:
     rolla-node [OPTIONS]
     rolla-node listen
-    rolla-node dial <address>
+    rolla-node dial <address> <message>
 
 COMMANDS:
-    listen          Listening
-    dial <address>  Dialing with address
+    listen                      Listening
+    dial <address> <message>    Send a test message to a peer
 
 OPTIONS:
     -h, --help            Print help
@@ -115,14 +116,14 @@ fn listen() {
     }
 }
 
-fn dial(address: String) {
+fn dial(address: String, message: String) {
     match std::net::TcpStream::connect(&address) {
         Ok(mut stream) => {
             println!("connected to {address}");
 
             let frame = match rolla_protocol::Frame::new(
                 rolla_protocol::FrameKind::TestMessage,
-                b"hello world".to_vec(),
+                message.into_bytes(),
             ) {
                 Ok(frame) => frame,
                 Err(error) => {
@@ -151,7 +152,7 @@ pub fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
         Command::Help => print_help(),
         Command::Version => print_version(),
         Command::Listen => listen(),
-        Command::Dial(address) => dial(address),
+        Command::Dial { address, message } => dial(address, message),
     }
 
     Ok(())
@@ -188,13 +189,25 @@ mod tests {
     #[test]
     fn parser_dial_flags() {
         assert_eq!(
-            parse_args(["dial".to_owned(), "127.0.0.1:9000".to_owned()]),
-            Ok(Command::Dial("127.0.0.1:9000".to_owned()))
+            parse_args([
+                "dial".to_owned(),
+                "127.0.0.1:9000".to_owned(),
+                "hello world".to_owned()
+            ],),
+            Ok(Command::Dial {
+                address: "127.0.0.1:9000".to_owned(),
+                message: "hello world".to_owned(),
+            })
         );
 
         assert_eq!(
             parse_args(["dial".to_owned()]),
             Err(CliError::MissingArgument("address"))
+        );
+
+        assert_eq!(
+            parse_args(["dial".to_owned(), "127.0.0.1:9000".to_owned()]),
+            Err(CliError::MissingArgument("message"))
         );
     }
 
@@ -235,6 +248,7 @@ mod tests {
             parse_args([
                 "dial".to_owned(),
                 "127.0.0.1:9000".to_owned(),
+                "hello world".to_owned(),
                 "unexpected_arg".to_owned()
             ]),
             Err(CliError::UnexpectedArgument("unexpected_arg".to_owned()))
