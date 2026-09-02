@@ -100,7 +100,7 @@ mod tests {
     use super::*;
     use crate::transport::TransportError;
     use rolla_protocol::{Frame, FrameKind, ProtocolError};
-    use std::io::ErrorKind::ConnectionRefused;
+    use std::{io::ErrorKind::ConnectionRefused};
 
     fn encoded_test_frame() -> Vec<u8> {
         Frame::new(FrameKind::TestMessage, vec![104, 105])
@@ -251,6 +251,42 @@ mod tests {
                 assert_eq!(error.kind(), std::io::ErrorKind::UnexpectedEof);
             }
             other => panic!("expected unexpected eof, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn read_frame_from_rejects_truncated_payload() {
+        let mut bytes = std::io::Cursor::new(vec![0, 1, 1, 0, 0, 0, 2, 104]);
+
+        let result = read_frame_from(&mut bytes);
+
+        match result {
+            Err(TransportError::Io(error)) => {
+                assert_eq!(error.kind(), std::io::ErrorKind::UnexpectedEof);
+            }
+            other => panic!("expected unexpected eof, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn read_frame_from_rejects_oversized_payload_len_before_payload_read() {
+        let oversized_len = (rolla_protocol::MAX_FRAME_PAYLOAD_LEN + 1) as u32;
+
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(&1u16.to_be_bytes());
+        bytes.push(FrameKind::TestMessage.as_u8());
+        bytes.extend_from_slice(&oversized_len.to_be_bytes());
+
+        let mut reader = std::io::Cursor::new(bytes);
+
+        let result = read_frame_from(&mut reader);
+
+        match result {
+            Err(TransportError::Protocol(ProtocolError::OversizedFramePayload { len, max })) => {
+                assert_eq!(len, rolla_protocol::MAX_FRAME_PAYLOAD_LEN + 1);
+                assert_eq!(max, rolla_protocol::MAX_FRAME_PAYLOAD_LEN);
+            }
+            other => panic!("expected oversized payload error, got {:?}", other),
         }
     }
 }
