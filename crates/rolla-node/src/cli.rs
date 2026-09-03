@@ -122,10 +122,7 @@ fn dial(address: String, message: String) {
         Ok(mut stream) => {
             println!("connected to {address}");
 
-            let frame = match rolla_protocol::Frame::new(
-                rolla_protocol::FrameKind::TestMessage,
-                message.into_bytes(),
-            ) {
+            let frame = match create_test_frame(message) {
                 Ok(frame) => frame,
                 Err(error) => {
                     eprintln!("failed to create frame: {error:?}");
@@ -146,6 +143,12 @@ fn dial(address: String, message: String) {
             eprintln!("failed ot connect ot {address}: {error}");
         }
     }
+}
+
+fn create_test_frame(
+    message: String,
+) -> Result<rolla_protocol::Frame, rolla_protocol::ProtocolError> {
+    rolla_protocol::Frame::new(rolla_protocol::FrameKind::TestMessage, message.into_bytes())
 }
 
 pub fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
@@ -253,6 +256,21 @@ mod tests {
                 "unexpected_arg".to_owned()
             ]),
             Err(CliError::UnexpectedArgument("unexpected_arg".to_owned()))
+        );
+    }
+
+    #[test]
+    fn create_test_frame_rejects_oversized_message() {
+        let message = "a".repeat(rolla_protocol::MAX_FRAME_PAYLOAD_LEN + 1);
+
+        let result = create_test_frame(message);
+
+        assert_eq!(
+            result,
+            Err(rolla_protocol::ProtocolError::OversizedFramePayload {
+                len: rolla_protocol::MAX_FRAME_PAYLOAD_LEN + 1,
+                max: rolla_protocol::MAX_FRAME_PAYLOAD_LEN
+            })
         );
     }
 }
