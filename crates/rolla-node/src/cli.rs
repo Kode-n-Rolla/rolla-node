@@ -59,11 +59,11 @@ rolla-node {VERSION}
 
 USAGE:
     rolla-node [OPTIONS]
-    rolla-node listen
+    rolla-node listen [address]
     rolla-node dial <address> <message>
 
 COMMANDS:
-    listen                      Listening
+    listen [address]            Listening
     dial <address> <message>    Send a test message to a peer
 
 OPTIONS:
