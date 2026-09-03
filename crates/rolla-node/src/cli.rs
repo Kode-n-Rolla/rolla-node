@@ -93,7 +93,7 @@ fn listen() {
                                         println!("received message: {text}");
                                     }
                                     Err(_) => {
-                                        println!("received non-UFT-8 payload");
+                                        println!("received non-UTF-8 payload");
                                     }
                                 }
                             }
@@ -140,7 +140,7 @@ fn dial(address: String, message: String) {
             }
         }
         Err(error) => {
-            eprintln!("failed ot connect ot {address}: {error}");
+            eprintln!("failed to connect to {address}: {error}");
         }
     }
 }
