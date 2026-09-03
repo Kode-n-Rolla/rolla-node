@@ -5,7 +5,7 @@ const DEFAULT_LISTEN_PORT: u16 = 0;
 enum Command {
     Help,
     Version,
-    Listen,
+    Listen { address: Option<String> },
     Dial { address: String, message: String },
 }
 
@@ -31,10 +31,14 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, CliErro
             None => Ok(Command::Version),
         },
 
-        Some("listen") => match args.next() {
-            Some(arg) => Err(CliError::UnexpectedArgument(arg)),
-            None => Ok(Command::Listen),
-        },
+        Some("listen") => {
+            let address = args.next();
+
+            match args.next() {
+                Some(extra) => Err(CliError::UnexpectedArgument(extra)),
+                None => Ok(Command::Listen { address }),
+            }
+        }
         Some("dial") => {
             let address = args.next().ok_or(CliError::MissingArgument("address"))?;
             let message = args.next().ok_or(CliError::MissingArgument("message"))?;
@@ -73,8 +77,14 @@ fn print_version() {
     println!("rolla-node {}", VERSION);
 }
 
-fn listen() {
-    let address = std::net::SocketAddr::from(([127, 0, 0, 1], DEFAULT_LISTEN_PORT));
+fn listen(address: Option<String>) {
+    let address = match resolve_listen_address(address) {
+        Ok(addr) => addr,
+        Err(error) => {
+            eprintln!("invalid listen address: {error}");
+            return;
+        }
+    };
 
     match crate::tcp::bind_listener(address) {
         Ok(listener) => match listener.local_addr() {
@@ -111,6 +121,18 @@ fn handle_incoming_stream(mut stream: std::net::TcpStream, peer_addr: std::net::
         Err(error) => {
             eprintln!("failed to read frame: {error}");
         }
+    }
+}
+
+fn resolve_listen_address(
+    address: Option<String>,
+) -> Result<std::net::SocketAddr, std::net::AddrParseError> {
+    match address {
+        Some(addr) => addr.parse(),
+        None => Ok(std::net::SocketAddr::from((
+            [127, 0, 0, 1],
+            DEFAULT_LISTEN_PORT,
+        ))),
     }
 }
 
@@ -155,7 +177,7 @@ pub fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     match parse_args(args)? {
         Command::Help => print_help(),
         Command::Version => print_version(),
-        Command::Listen => listen(),
+        Command::Listen { address } => listen(address),
         Command::Dial { address, message } => dial(address, message),
     }
 
@@ -187,7 +209,10 @@ mod tests {
 
     #[test]
     fn parser_listen_flags() {
-        assert_eq!(parse_args(["listen".to_owned()]), Ok(Command::Listen));
+        assert_eq!(
+            parse_args(["listen".to_owned()]),
+            Ok(Command::Listen { address: None })
+        );
     }
 
     #[test]
@@ -244,7 +269,11 @@ mod tests {
         );
 
         assert_eq!(
-            parse_args(["listen".to_owned(), "unexpected_arg".to_owned()]),
+            parse_args([
+                "listen".to_owned(),
+                "127.0.0.1".to_owned(),
+                "unexpected_arg".to_owned()
+            ]),
             Err(CliError::UnexpectedArgument("unexpected_arg".to_owned()))
         );
 
@@ -272,5 +301,29 @@ mod tests {
                 max: rolla_protocol::MAX_FRAME_PAYLOAD_LEN
             })
         );
+    }
+
+    #[test]
+    fn resolve_listen_address_uses_default_when_missing() {
+        let address = resolve_listen_address(None).unwrap();
+
+        assert_eq!(
+            address,
+            std::net::SocketAddr::from(([127, 0, 0, 1], DEFAULT_LISTEN_PORT))
+        );
+    }
+
+    #[test]
+    fn resolve_listen_address_uses_provided_address() {
+        let address = resolve_listen_address(Some("127.0.0.1:9000".to_owned())).unwrap();
+
+        assert_eq!(address, std::net::SocketAddr::from(([127, 0, 0, 1], 9000)));
+    }
+
+    #[test]
+    fn resolve_listen_address_rejects_invalid_address() {
+        let result = resolve_listen_address(Some("invalid-address".to_owned()));
+
+        assert!(result.is_err());
     }
 }
