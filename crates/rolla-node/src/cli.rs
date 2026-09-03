@@ -98,7 +98,7 @@ fn listen() {
                                 }
                             }
                             Err(error) => {
-                                eprintln!("failed to read frame: {error:?}");
+                                eprintln!("failed to read frame: {error}");
                             }
                         }
                     }
@@ -112,7 +112,7 @@ fn listen() {
             }
         },
         Err(error) => {
-            eprintln!("failed to listen: {:?}", error);
+            eprintln!("failed to listen: {error}");
         }
     }
 }
@@ -138,7 +138,7 @@ fn dial(address: String, message: String) {
                     println!("sent test frame to {address}");
                 }
                 Err(error) => {
-                    eprintln!("failed to send test frame to {address}: {error:?}");
+                    eprintln!("failed to send test frame to {address}: {error}");
                 }
             }
         }
