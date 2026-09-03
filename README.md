@@ -174,7 +174,8 @@ crates/
     └── src/
         ├── cli.rs
         ├── main.rs
-        └── tcp.rs
+        ├── tcp.rs
+        └── transport.rs
 ```
 
 `rolla-protocol` contains protocol-facing types such as versioning, frame kinds, bounded frame encoding, decoding, and typed protocol errors.
