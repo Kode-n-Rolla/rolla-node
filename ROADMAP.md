@@ -39,7 +39,7 @@ Not complete yet:
 
 ---
 
-# Phase 0 — Project Foundation
+# Phase 0 - Project Foundation
 
 ## Goal
 
@@ -92,7 +92,7 @@ Remaining before Phase 0 can be considered fully closed:
 
 ---
 
-# Phase 1 — Transport Abstraction and Two Local Nodes
+# Phase 1 - Transport Abstraction and Two Local Nodes
 
 ## Goal
 
@@ -182,7 +182,7 @@ A web-like TLS/WebSocket transport is planned as a later small milestone after t
 
 ---
 
-# Phase 1A — Web-Like Transport
+# Phase 1A - Web-Like Transport
 
 ## Goal
 
@@ -218,7 +218,7 @@ Malformed and oversized frames are rejected.
 
 ---
 
-# Phase 2 — Per-Chat Identity and Invitation
+# Phase 2 - Per-Chat Identity and Invitation
 
 ## Goal
 
@@ -271,7 +271,7 @@ Any other peer is rejected.
 
 ---
 
-# Phase 3 — Encrypted Signed Messages
+# Phase 3 - Encrypted Signed Messages
 
 ## Goal
 
@@ -324,7 +324,7 @@ A forged author signature is rejected.
 
 ---
 
-# Phase 4 — Braided Message Log
+# Phase 4 - Braided Message Log
 
 ## Goal
 
@@ -375,7 +375,7 @@ Conflicting records from the same author are rejected.
 
 ---
 
-# Phase 5 — Offline Writing and In-Memory Reconnect
+# Phase 5 - Offline Writing and In-Memory Reconnect
 
 ## Goal
 
@@ -423,7 +423,7 @@ Both nodes display the same merged conversation.
 
 ---
 
-# Phase 6 — Passphrase Vault and Encrypted Storage
+# Phase 6 - Passphrase Vault and Encrypted Storage
 
 ## Goal
 
@@ -474,7 +474,7 @@ An incorrect password does not unlock the vault.
 
 ---
 
-# Phase 7 — Restart Reconnect Synchronization
+# Phase 7 - Restart Reconnect Synchronization
 
 ## Goal
 
@@ -518,7 +518,7 @@ The full conversation is reconstructed identically.
 
 ---
 
-# Phase 8 — Chat Lifetime and Destruction
+# Phase 8 - Chat Lifetime and Destruction
 
 ## Goal
 
@@ -561,7 +561,7 @@ A node restarted after expiry does not restore the chat.
 
 ---
 
-# Phase 9 — Export and Terminal Usability
+# Phase 9 - Export and Terminal Usability
 
 ## Goal
 
@@ -609,7 +609,7 @@ A user can:
 
 ---
 
-# Phase 10 — Hardening and `v0.1.0`
+# Phase 10 - Hardening and `v0.1.0`
 
 ## Goal
 
@@ -661,7 +661,7 @@ Stabilize the terminal protocol release.
 
 ---
 
-# Phase 11 — Real Internet Connectivity
+# Phase 11 - Real Internet Connectivity
 
 ## Goal
 
@@ -699,7 +699,7 @@ This phase may be moved before the final `v0.1.0` release if cross-network commu
 
 ---
 
-# Phase 12 — Local Browser UI
+# Phase 12 - Local Browser UI
 
 ## Goal
 
